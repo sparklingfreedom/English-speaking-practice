@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小英語口說練習器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Comic Neue', sans-serif;
+            background-color: #FFF9E6; /* Creamy background */
+            background-image: radial-gradient(#FFDEE9 20%, transparent 20%),
+                              radial-gradient(#B5FFFC 20%, transparent 20%);
+            background-size: 50px 50px;
+            background-position: 0 0, 25px 25px;
+        }
+
+        /* Macaron/Cute Button Styles */
+        .btn-macaron {
+            transition: all 0.1s;
+            box-shadow: 0px 6px 0px rgba(0, 0, 0, 0.15);
+            border-radius: 25px;
+        }
+        .btn-macaron:active {
+            transform: translateY(4px);
+            box-shadow: 0px 2px 0px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Shake Animation for blocked action */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px) rotate(-5deg); }
+            50% { transform: translateX(5px) rotate(5deg); }
+            75% { transform: translateX(-5px) rotate(-5deg); }
+            100% { transform: translateX(0); }
+        }
+        .shake-animation {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .text-bubble {
+            background: white;
+            border: 4px solid #ADE8F4;
+            border-radius: 20px;
+            box-shadow: 8px 8px 0px #90E0EF;
+        }
+
+        /* Feedback words */
+        .word-item {
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: background 0.2s;
+            display: inline-block;
+            margin: 2px;
+            position: relative;
+        }
+        .word-item:hover {
+            background-color: #f0f0f0;
+        }
+        .word-correct {
+            color: #4CAF50; /* Green */
+            font-weight: bold;
+        }
+        .word-incorrect {
+            color: #FF6B6B; /* Red/Pink */
+            border-bottom: 2px dashed #FF6B6B;
+            font-weight: bold;
+        }
+        /* Highlight specific sounds - Yellow Underline */
+        .highlight-th {
+            text-decoration: underline;
+            text-decoration-color: #FFD700; /* Gold/Yellow */
+            text-decoration-thickness: 4px;
+            text-underline-offset: 4px;
+        }
+        
+        /* Microphone Pulse Animation */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(216, 180, 254, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 15px rgba(216, 180, 254, 0); }
+            100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(216, 180, 254, 0); }
+        }
+        .listening-animation {
+            animation: pulse-ring 2s infinite;
+        }
+
+        /* Tip Tooltip */
+        .pronunciation-tip {
+            display: none;
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            white-space: nowrap;
+            z-index: 20;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        /* Triangle arrow for tooltip */
+        .pronunciation-tip::after {
+            content: " ";
+            position: absolute;
+            top: 100%; /* At the bottom of the tooltip */
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #333 transparent transparent transparent;
+        }
+        .word-item:hover .pronunciation-tip {
+            display: block;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Main Container -->
+    <div id="game-container" class="max-w-3xl w-full bg-white/90 backdrop-blur-sm rounded-3xl shadow-[0_10px_30px_rgba(0,0,0,0.1)] p-6 md:p-8 border-4 border-white relative overflow-hidden">
+        
+        <!-- Header -->
+        <header class="text-center mb-6 relative">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-700 tracking-wider mb-2" style="color: #FF9AA2;">
+                國小英語口說練習器
+            </h1>
+            <div class="flex justify-center items-center gap-2 text-gray-500">
+                <i data-lucide="star" class="text-yellow-400 fill-yellow-400 w-5 h-5"></i>
+                <span id="progress-text" class="text-lg font-bold">第 1 / 5 題</span>
+                <i data-lucide="star" class="text-yellow-400 fill-yellow-400 w-5 h-5"></i>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <div class="relative">
+            
+            <!-- Character Decor -->
+            <div class="absolute -top-6 -left-4 w-12 h-12 bg-pink-200 rounded-full opacity-50 z-0"></div>
+            <div class="absolute -bottom-4 -right-2 w-16 h-16 bg-blue-200 rounded-full opacity-50 z-0"></div>
+
+            <!-- Sentence Display Box -->
+            <div class="text-bubble p-8 mb-6 min-h-[180px] flex flex-col justify-center items-center relative z-10 transition-all duration-300">
+                <div id="sentence-display" class="text-2xl md:text-3xl text-center leading-relaxed text-gray-700 font-bold">
+                    <!-- Text injected by JS -->
+                </div>
+
+                <!-- System Heard Transcript -->
+                <div id="transcript-display" class="hidden mt-4 w-full text-center border-t border-gray-100 pt-2">
+                    <span class="text-gray-400 text-sm font-bold mr-2">系統聽到：</span>
+                    <span id="transcript-text" class="text-lg text-blue-400 font-bold font-mono"></span>
+                </div>
+                
+                <!-- Specific Pronunciation Tip Message (Dynamic) -->
+                <div id="tip-msg" class="hidden mt-2 text-md text-orange-500 font-bold bg-orange-50 px-4 py-2 rounded-lg border border-orange-200">
+                    <!-- Injected by JS -->
+                </div>
+
+                <!-- Translation Text -->
+                <div id="translation-text" class="hidden mt-4 text-xl text-[#FF9AA2] font-bold border-t-2 border-[#ADE8F4] pt-2 w-full text-center">
+                    <!-- Translation injected by JS -->
+                </div>
+
+                <p id="feedback-hint" class="hidden text-sm text-gray-400 mt-4 font-normal">
+                    <i data-lucide="hand-pointer" class="inline w-4 h-4 mr-1"></i>點擊紅色的字聽發音，注意黃色底線的字喔！
+                </p>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex flex-wrap justify-center items-center gap-3 md:gap-4 mt-4 relative z-10">
+                <!-- Previous -->
+                <button id="btn-prev" class="hidden btn-macaron bg-[#E0E0E0] hover:bg-[#D0D0D0] text-gray-600 font-bold py-3 px-4 md:px-6 flex items-center gap-2 text-lg border-2 border-[#C0C0C0]">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">上一題</span>
+                </button>
+                <!-- Custom Input -->
+                <button id="btn-custom" class="btn-macaron bg-[#FFC8DD] hover:bg-[#FFAFCC] text-white font-bold py-3 px-4 flex items-center gap-2 text-lg border-2 border-[#FF8FAB]" title="自己出題">
+                    <i data-lucide="edit-3" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">自訂題目</span>
+                </button>
+                <!-- Translate -->
+                <button id="btn-translate" class="btn-macaron bg-[#FFB7B2] hover:bg-[#FF9AA2] text-white font-bold py-3 px-4 flex items-center gap-2 text-lg border-2 border-[#FF6961]" title="顯示中文">
+                    <i data-lucide="languages" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">看中文</span>
+                </button>
+                <!-- Listen -->
+                <div class="flex gap-2">
+                    <button id="btn-listen" class="btn-macaron bg-[#B5EAD7] hover:bg-[#A3DFC9] text-gray-700 font-bold py-3 px-4 md:px-6 flex items-center gap-2 text-lg border-2 border-[#94D6BD]">
+                        <i data-lucide="volume-2" class="w-6 h-6"></i>
+                        <span class="hidden sm:inline">聽聽看</span>
+                    </button>
+                    <button id="btn-slow" class="btn-macaron bg-[#FDFFB6] hover:bg-[#FCF6BD] text-gray-700 font-bold py-3 px-3 flex items-center gap-1 text-lg border-2 border-[#E8E8A6]" title="慢速朗讀">
+                        <i data-lucide="turtle" class="w-6 h-6"></i>
+                        <span class="hidden sm:inline">慢一點</span>
+                    </button>
+                </div>
+                <!-- Speak -->
+                <button id="btn-speak" class="btn-macaron bg-[#E2F0CB] md:bg-[#DEC4E0] hover:bg-[#D1B3D4] text-gray-700 font-bold py-3 px-6 md:px-8 flex items-center gap-2 text-lg border-2 border-[#C6A8CA]" style="background-color: #E0BBE4;">
+                    <i data-lucide="mic" class="w-6 h-6"></i>
+                    換我唸
+                </button>
+                <!-- Retry -->
+                <button id="btn-retry" class="hidden btn-macaron bg-[#A0C4FF] hover:bg-[#8DB4EE] text-white font-bold py-3 px-4 md:px-6 flex items-center gap-2 text-lg border-2 border-[#86A8DE]">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">重錄</span>
+                </button>
+                <!-- Next -->
+                <button id="btn-next" class="btn-macaron bg-[#E7CBA9] hover:bg-[#DDB891] text-white font-bold py-3 px-6 md:px-8 flex items-center gap-2 text-lg border-2 border-[#D4B592]">
+                    下一題
+                    <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                </button>
+            </div>
+             
+            <!-- Status Message Area -->
+            <div id="status-msg" class="text-center mt-6 h-6 text-gray-500 font-bold text-lg"></div>
+
+        </div>
+    </div>
+
+    <!-- Usage Hint Footer -->
+    <div class="mt-4 text-center text-gray-400 text-xs md:text-sm px-4">
+        <i data-lucide="info" class="inline w-4 h-4 mb-1"></i> 
+        小提示：若每次錄音都跳出詢問視窗，建議將檔案上傳至網頁空間執行，體驗會更順暢喔！
+    </div>
+
+    <!-- Custom Input Modal -->
+    <div id="custom-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-lg w-full shadow-2xl border-4 border-[#FFAFCC] relative overflow-hidden">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4 text-center">自訂練習句子</h2>
+            
+            <!-- Step 1: Chinese Input (moved up) -->
+            <div class="mb-4">
+                <label class="block text-gray-600 font-bold mb-2">1. 輸入中文 (選填)：</label>
+                <div class="flex gap-2">
+                    <input id="custom-input-zh" type="text" class="flex-1 border-2 border-gray-300 rounded-xl p-3 focus:outline-none focus:border-[#FFAFCC]" placeholder="例如: 我喜歡冰淇淋。">
+                    <button id="btn-auto-translate" class="bg-blue-400 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-xl border-2 border-blue-300 whitespace-nowrap transition-colors flex items-center">
+                        <i data-lucide="sparkles" class="w-4 h-4 mr-1"></i> 幫我翻
+                    </button>
+                </div>
+                <p class="text-xs text-gray-400 mt-1">翻譯功能使用公開免費服務，可能偶爾不穩定。</p>
+            </div>
+
+            <!-- Step 2: English Input -->
+            <div class="mb-6">
+                <label class="block text-gray-600 font-bold mb-2">2. 英文句子 (必填)：</label>
+                <textarea id="custom-input-en" class="w-full border-2 border-gray-300 rounded-xl p-3 focus:outline-none focus:border-[#FFAFCC] text-lg font-comic" rows="3" placeholder="例如: I love ice cream." spellcheck="true"></textarea>
+                <p class="text-xs text-gray-400 mt-1">系統會自動檢查拼字與文法，並過濾不雅字眼喔！</p>
+            </div>
+
+            <div class="flex gap-4">
+                <button id="btn-custom-cancel" class="flex-1 btn-macaron bg-gray-200 hover:bg-gray-300 text-gray-600 font-bold py-3 rounded-xl border-2 border-gray-300">
+                    取消
+                </button>
+                <button id="btn-custom-confirm" class="flex-1 btn-macaron bg-[#FFAFCC] hover:bg-[#FF8FAB] text-white font-bold py-3 rounded-xl border-2 border-[#FF8FAB]">
+                    確定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-screen" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-10 max-w-md w-full text-center shadow-2xl border-8 border-[#FFDAC1] relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none" 
+                 style="background-image: radial-gradient(#FF9AA2 2px, transparent 2px); background-size: 20px 20px;"></div>
+            
+            <div class="mb-6 flex justify-center">
+                <div class="bg-yellow-100 p-4 rounded-full">
+                    <i data-lucide="trophy" class="w-16 h-16 text-yellow-500"></i>
+                </div>
+            </div>
+            
+            <h2 class="text-4xl font-bold text-[#FF9AA2] mb-4">過關了！</h2>
+            <p class="text-2xl text-gray-600 mb-8 font-bold">Good Job!</p>
+            
+            <button id="btn-home" class="btn-macaron bg-[#FFDAC1] hover:bg-[#FFC8A2] text-gray-700 font-bold py-3 px-8 text-xl w-full border-2 border-[#EBB696]">
+                回到首頁
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- Profanity Filter List (English - Comprehensive) ---
+        const badWordList = [
+            "screw you", "screw", "fuck", "fucker", "fucking", "shit", "bitch", "ass", "damn", "hell", "crap", "piss", 
+            "dick", "cock", "pussy", "bastard", "idiot", "stupid", "sex", "nude",
+            "asshole", "bitchy", "bullshit", "jerk", "wtf", "arse", "arsehole", 
+            "tits", "tit", "nipple", "nipples", "bunhole", "asslicker", "cuntlicker",
+            "sucker", "licker", "punkass", "testicles", "sexy", "porn", "porns",
+            "cum", "ejection", "squirting", "squirter", "ejaculation", "gushing",
+            "blow job", "blowjob", "tosser", "twat", "genital", "vagina", "cunt",
+            "testes", "foreskin", "glans", "uterus", "ovary", "clitoris"
+        ];
+
+        // --- Profanity Filter List (Chinese - Comprehensive) ---
+        const badWordListZh = [
+            "死", "去死", "做愛", "口交", "炮友", "打炮", "打手槍", "自慰", "幹你娘", 
+            "幹你老母", "高潮", "潮吹", "林北", "幹你娘老雞掰", "下地獄", "地獄", 
+            "性愛", "性高潮", "自宮", "呻吟", "處女", "處女膜", "睪丸", "陰莖", "陽具", 
+            "陰道", "子宮", "強姦", "雞姦", "3P", "多P", "靠北", "愛愛", "精液", "射精", 
+            "夢遺", "無套", "保險套", "無碼", "肛門", "性侵", "性騷", "性騷擾", "性器官", 
+            "性愛娃娃", "精子", "卵子", "破處", "幹你", "巨屌", "屌", "奶頭", "奶子", 
+            "胸部", "巨乳", "乳房", "貧乳", "罩杯", "胸罩", "內射", "乳交", "肛交", 
+            "同性戀", "娘炮", "娘娘腔", "娘砲", "嘴砲", "打砲"
+        ];
+
+        // Sort by length to match phrases first
+        const sortedBadWords = badWordList.sort((a, b) => b.length - a.length);
+        const badWordsRegex = new RegExp(`\\b(${sortedBadWords.join('|')})\\b`, 'gi');
+
+        // 1. Masking for STT display (e.g. "screw you" -> "🤐")
+        function maskProfanity(text) {
+            return text.replace(badWordsRegex, "🤐");
+        }
+
+        // 2. Boolean Check for Custom Input (Strict Rejection - English)
+        function containsProfanity(text) {
+            // Reset lastIndex for safety
+            badWordsRegex.lastIndex = 0; 
+            return badWordsRegex.test(text);
+        }
+
+        // 3. Boolean Check for Custom Input (Strict Rejection - Chinese)
+        function containsProfanityZh(text) {
+            // Simple inclusion check works well for Chinese usually
+            return badWordListZh.some(word => text.includes(word));
+        }
+
+        // --- Grammar Fix Logic (Cleaned up) ---
+        function fixGrammar(text) {
+            let corrected = text;
+            let wasCorrected = false;
+
+            // Trim extra spaces
+            corrected = corrected.replace(/\s+/g, ' ').trim();
+            
+            // Capitalize first letter
+            if (corrected.length > 0) {
+                const firstChar = corrected.charAt(0);
+                if (firstChar !== firstChar.toUpperCase()) {
+                    corrected = firstChar.toUpperCase() + corrected.slice(1);
+                    wasCorrected = true;
+                }
+            }
+
+            // Fix 'i' to 'I'
+            corrected = corrected.replace(/\bi\b/g, (match) => {
+                wasCorrected = true;
+                return "I";
+            });
+
+            // Fix contractions
+            const contractions = {
+                "dont": "don't", "cant": "can't", "im": "I'm", "doesnt": "doesn't", 
+                "didnt": "didn't", "isnt": "isn't", "arent": "aren't", "wont": "won't"
+            };
+            for (const [key, value] of Object.entries(contractions)) {
+                const regex = new RegExp(`\\b${key}\\b`, 'gi');
+                if (regex.test(corrected)) {
+                    corrected = corrected.replace(regex, value);
+                    wasCorrected = true;
+                }
+            }
+
+            // Punctuation
+            if (corrected.length > 0 && !/[.?!]$/.test(corrected)) {
+                corrected += ".";
+                wasCorrected = true;
+            }
+
+            return { text: corrected, modified: wasCorrected };
+        }
+
+        // --- Data: 300+ Sentences ---
+        const sentencePool = [
+            { en: "What time is it? It is seven o'clock.", zh: "現在幾點了？現在是七點鐘。" },
+            { en: "I wake up at six thirty.", zh: "我在六點半起床。" },
+            { en: "School starts at eight o'clock.", zh: "學校八點開始。" },
+            { en: "Lunch time is at twelve.", zh: "午餐時間是十二點。" },
+            { en: "I am not hungry.", zh: "我不餓。" },
+            { en: "He isn't tired.", zh: "他不累。" },
+            { en: "They aren't home.", zh: "他們不在家。" },
+            { en: "This is not my book.", zh: "這不是我的書。" },
+            { en: "We are not late.", zh: "我們沒有遲到。" },
+            { en: "I don't like spiders.", zh: "我不喜歡蜘蛛。" },
+            { en: "She doesn't eat meat.", zh: "她不吃肉。" },
+            { en: "He doesn't have a pen.", zh: "他沒有原子筆。" },
+            { en: "We don't go to school on Sunday.", zh: "我們星期天不用上學。" },
+            { en: "I can't fly.", zh: "我不會飛。" },
+            { en: "Fish can't walk.", zh: "魚不會走路。" },
+            { en: "You can't eat in the library.", zh: "你不能在圖書館吃東西。" },
+            { en: "It is not raining now.", zh: "現在沒有下雨。" },
+            { en: "I am not afraid of the dark.", zh: "我不怕黑。" },
+            { en: "They don't play baseball.", zh: "他們不打棒球。" },
+            { en: "She isn't my sister.", zh: "她不是我的姊妹。" },
+            { en: "The dog is not sleeping.", zh: "那隻狗沒有在睡覺。" },
+            { en: "I don't know the answer.", zh: "我不知道答案。" },
+            { en: "Please don't run.", zh: "請不要奔跑。" },
+            { en: "We aren't busy today.", zh: "我們今天不忙。" },
+            { en: "I am not a doctor.", zh: "我不是醫生。" },
+            { en: "He can't ride a bike yet.", zh: "他還不會騎腳踏車。" },
+            { en: "Don't open the door.", zh: "不要開門。" },
+            { en: "It doesn't work.", zh: "它壞掉了(無法運作)。" },
+            { en: "I don't want to go.", zh: "我不想去。" },
+            { en: "My name is Tom. I am ten years old.", zh: "我的名字是湯姆。我十歲。" },
+            { en: "I live in Taiwan. It is a beautiful place.", zh: "我住在台灣。它是一個美麗的地方。" },
+            { en: "My father is a doctor. He helps people.", zh: "我的父親是醫生。他幫助人們。" },
+            { en: "I love my mother. She is very kind.", zh: "我愛我的媽媽。她很仁慈。" },
+            { en: "I have one brother and two sisters.", zh: "我有一個哥哥和兩個姊妹。" },
+            { en: "My grandpa likes to read books.", zh: "我的爺爺喜歡看書。" },
+            { en: "My grandma cooks dinner for us.", zh: "我的奶奶為我們煮晚餐。" },
+            { en: "This is my family photo.", zh: "這是我的全家福照片。" },
+            { en: "I have a happy family.", zh: "我有一個快樂的家庭。" },
+            { en: "My uncle is a police officer.", zh: "我的叔叔是警察。" },
+            { en: "My aunt is a teacher.", zh: "我的阿姨是老師。" },
+            { en: "I like to play with my cousin.", zh: "我喜歡和我的表親一起玩。" },
+            { en: "My sister is cute and small.", zh: "我的妹妹既可愛又嬌小。" },
+            { en: "My brother plays basketball well.", zh: "我的哥哥籃球打得很好。" },
+            { en: "We love each other very much.", zh: "我們非常愛彼此。" },
+            { en: "My father is tall and strong.", zh: "我的爸爸又高又壯。" },
+            { en: "My mother has long hair.", zh: "我的媽媽有長頭髮。" },
+            { en: "I am a student at a primary school.", zh: "我是一所國小的學生。" },
+            { en: "We usually watch TV together.", zh: "我們通常一起看電視。" },
+            { en: "My family likes to go hiking.", zh: "我的家人喜歡去健行。" },
+            { en: "Look at the cat. It is sleeping on the sofa.", zh: "看那隻貓。牠正在沙發上睡覺。" },
+            { en: "The dog is running fast. It is very happy.", zh: "那隻狗跑得很快。牠很開心。" },
+            { en: "We are going to the zoo to see the lions.", zh: "我們正要去動物園看獅子。" },
+            { en: "Elephants have long noses and big ears.", zh: "大象有長長的鼻子和大大的耳朵。" },
+            { en: "I see a bird in the tree. It is singing.", zh: "我看見樹上有一隻鳥。牠在唱歌。" },
+            { en: "Do you like rabbits? Yes, they are cute.", zh: "你喜歡兔子嗎？是的，牠們很可愛。" },
+            { en: "A monkey is climbing the tree.", zh: "一隻猴子正在爬樹。" },
+            { en: "The fish is swimming in the water.", zh: "魚正在水裡游泳。" },
+            { en: "Tigers are big and scary.", zh: "老虎很大而且很嚇人。" },
+            { en: "A giraffe has a long neck.", zh: "長頸鹿有長長的脖子。" },
+            { en: "Pandas like to eat bamboo.", zh: "熊貓喜歡吃竹子。" },
+            { en: "The horse can run very fast.", zh: "馬可以跑得很快。" },
+            { en: "I have a pet hamster.", zh: "我有一隻寵物倉鼠。" },
+            { en: "The bear is sleeping in the cave.", zh: "熊正在洞穴裡睡覺。" },
+            { en: "Butterflies are beautiful.", zh: "蝴蝶很美麗。" },
+            { en: "The duck is swimming in the pond.", zh: "鴨子正在池塘裡游泳。" },
+            { en: "Cows give us milk.", zh: "乳牛給我們牛奶。" },
+            { en: "Pigs are pink and fat.", zh: "豬是粉紅色的而且胖胖的。" },
+            { en: "Sheep have white wool.", zh: "綿羊有白色的羊毛。" },
+            { en: "The snake is long and green.", zh: "那條蛇又長又綠。" },
+            { en: "Sharks live in the ocean.", zh: "鯊魚住在海裡。" },
+            { en: "Whales are very big animals.", zh: "鯨魚是非常大的動物。" },
+            { en: "The kangaroo can jump high.", zh: "袋鼠可以跳得很高。" },
+            { en: "Zebras have black and white stripes.", zh: "斑馬有黑白相間的條紋。" },
+            { en: "The turtle is walking slowly.", zh: "烏龜走得很慢。" },
+            { en: "I like apples and bananas. They are yummy.", zh: "我喜歡蘋果和香蕉。它們很好吃。" },
+            { en: "Do you want some ice cream?", zh: "你想要來點冰淇淋嗎？" },
+            { en: "My favorite food is pizza.", zh: "我最喜歡的食物是披薩。" },
+            { en: "Mom is cooking dinner in the kitchen.", zh: "媽媽正在廚房煮晚餐。" },
+            { en: "I drink milk every morning.", zh: "我每天早上喝牛奶。" },
+            { en: "We eat rice and vegetables for lunch.", zh: "我們午餐吃米飯和蔬菜。" },
+            { en: "Can I have some water, please?", zh: "請給我一些水好嗎？" },
+            { en: "I like to eat noodles.", zh: "我喜歡吃麵。" },
+            { en: "The cake is sweet and delicious.", zh: "這個蛋糕又甜又好吃。" },
+            { en: "Do you like chocolate?", zh: "你喜歡巧克力嗎？" },
+            { en: "I want a hamburger and fries.", zh: "我想要一個漢堡和薯條。" },
+            { en: "Oranges are orange and round.", zh: "柳橙是橘色且圓形的。" },
+            { en: "Grapes are purple or green.", zh: "葡萄是紫色或綠色的。" },
+            { en: "Watermelon is good in summer.", zh: "西瓜在夏天很棒。" },
+            { en: "I like bread and butter for breakfast.", zh: "我早餐喜歡吃麵包加奶油。" },
+            { en: "Egg is good for you.", zh: "蛋對你有益。" },
+            { en: "I don't like onions.", zh: "我不喜歡洋蔥。" },
+            { en: "Soup is hot and tasty.", zh: "湯很熱很好喝。" },
+            { en: "We usually have dumplings for dinner.", zh: "我們晚餐通常吃水餃。" },
+            { en: "I like bubble tea very much.", zh: "我很喜歡珍珠奶茶。" },
+            { en: "Stinky tofu smells bad but tastes good.", zh: "臭豆腐聞起來很臭但吃起來很好吃。" },
+            { en: "Mango ice is famous in Taiwan.", zh: "芒果冰在台灣很有名。" },
+            { en: "Pineapple cake is a great gift.", zh: "鳳梨酥是很棒的禮物。" },
+            { en: "I eat fruit every day.", zh: "我每天吃水果。" },
+            { en: "My dad drinks coffee every morning.", zh: "我爸爸每天早上喝咖啡。" },
+            { en: "I have a red pen and a blue pencil.", zh: "我有一枝紅筆和一枝藍鉛筆。" },
+            { en: "The whiteboard is clean.", zh: "白板很乾淨。" },
+            { en: "Open your book and turn to page five.", zh: "打開你的書，翻到第五頁。" },
+            { en: "My school bag is yellow and green.", zh: "我的書包是黃色和綠色的。" },
+            { en: "I like English class very much.", zh: "我很喜歡英文課。" },
+            { en: "Math is hard but interesting.", zh: "數學很難但很有趣。" },
+            { en: "We draw pictures in Art class.", zh: "我們在美術課畫畫。" },
+            { en: "PE class is my favorite.", zh: "體育課是我的最愛。" },
+            { en: "My teacher is very nice.", zh: "我的老師人很好。" },
+            { en: "I have many friends at school.", zh: "我在學校有很多朋友。" },
+            { en: "Where is my eraser?", zh: "我的橡皮擦在哪裡？" },
+            { en: "This is a ruler.", zh: "這是一把尺。" },
+            { en: "Please close the door.", zh: "請把門關上。" },
+            { en: "Raise your hand, please.", zh: "請舉手。" },
+            { en: "We sing songs in Music class.", zh: "我們在音樂課唱歌。" },
+            { en: "I study Chinese every day.", zh: "我每天讀國語。" },
+            { en: "Science is fun.", zh: "自然科學很有趣。" },
+            { en: "The library has many books.", zh: "圖書館有很多書。" },
+            { en: "We play on the playground.", zh: "我們在操場玩。" },
+            { en: "I do my homework after school.", zh: "我放學後做功課。" },
+            { en: "Do you have a glue stick?", zh: "你有口紅膠嗎？" },
+            { en: "This computer is new.", zh: "這台電腦是新的。" },
+            { en: "My classroom is big and bright.", zh: "我的教室又大又明亮。" },
+            { en: "I sit next to my best friend.", zh: "我坐在我最好的朋友旁邊。" },
+            { en: "Let's study together.", zh: "我們一起讀書吧。" },
+            { en: "Do you like blue? I like blue very much.", zh: "你喜歡藍色嗎？我很喜歡藍色。" },
+            { en: "The sky is blue and the clouds are white.", zh: "天空是藍色的，雲是白色的。" },
+            { en: "The sun is a big yellow circle.", zh: "太陽是一個黃色的大圓形。" },
+            { en: "This box is a square.", zh: "這個盒子是正方形的。" },
+            { en: "The ball is round.", zh: "球是圓的。" },
+            { en: "Grass is green.", zh: "草是綠色的。" },
+            { en: "Apples are red.", zh: "蘋果是紅色的。" },
+            { en: "Lemons are yellow.", zh: "檸檬是黃色的。" },
+            { en: "Grapes are purple.", zh: "葡萄是紫色的。" },
+            { en: "Oranges are orange.", zh: "柳橙是橘色的。" },
+            { en: "My bag is pink.", zh: "我的包包是粉紅色的。" },
+            { en: "His car is black.", zh: "他的車是黑色的。" },
+            { en: "Snow is white.", zh: "雪是白色的。" },
+            { en: "Bears are brown.", zh: "熊是棕色的。" },
+            { en: "I see a rainbow. It has many colors.", zh: "我看見一道彩虹。它有很多顏色。" },
+            { en: "This triangle has three sides.", zh: "這個三角形有三個邊。" },
+            { en: "A star has five points.", zh: "星星有五個角。" },
+            { en: "The door is a rectangle.", zh: "門是長方形的。" },
+            { en: "A heart shape means love.", zh: "愛心形狀代表愛。" },
+            { en: "The moon is like a crescent.", zh: "月亮像個新月形。" },
+            { en: "What color is your shirt?", zh: "你的襯衫是什麼顏色的？" },
+            { en: "Gold and silver are shiny.", zh: "金色和銀色很閃亮。" },
+            { en: "Gray clouds bring rain.", zh: "灰色的雲帶來雨水。" },
+            { en: "I like colorful balloons.", zh: "我喜歡五顏六色的氣球。" },
+            { en: "The egg is an oval.", zh: "蛋是橢圓形的。" },
+            { en: "I go to school by bus.", zh: "我搭公車上學。" },
+            { en: "My father drives a car to work.", zh: "我的父親開車去上班。" },
+            { en: "We take the MRT to Taipei.", zh: "我們搭捷運去台北。" },
+            { en: "Can you ride a bike? Yes, I can.", zh: "你會騎腳踏車嗎？是的，我會。" },
+            { en: "The train is coming.", zh: "火車來了。" },
+            { en: "Airplanes fly in the sky.", zh: "飛機在天空中飛翔。" },
+            { en: "Boats float on the water.", zh: "船漂浮在水面上。" },
+            { en: "I like to ride a scooter.", zh: "我喜歡騎滑板車。" },
+            { en: "The taxi is yellow.", zh: "計程車是黃色的。" },
+            { en: "A truck is big and loud.", zh: "卡車很大而且很大聲。" },
+            { en: "The fire engine is red.", zh: "消防車是紅色的。" },
+            { en: "The police car has a siren.", zh: "警車有警報器。" },
+            { en: "We walk to the park.", zh: "我們走路去公園。" },
+            { en: "The high speed rail is very fast.", zh: "高鐵非常快。" },
+            { en: "Motorcycles are popular in Taiwan.", zh: "摩托車在台灣很普遍。" },
+            { en: "The ship is very big.", zh: "那艘船非常大。" },
+            { en: "Helicopters can fly up and down.", zh: "直升機可以上下飛。" },
+            { en: "I want to be a pilot.", zh: "我想要當飛行員。" },
+            { en: "Please wait for the bus.", zh: "請等公車。" },
+            { en: "The traffic light is red. Stop!", zh: "紅綠燈是紅燈。停！" },
+            { en: "Green light means go.", zh: "綠燈代表走。" },
+            { en: "Cross the street carefully.", zh: "小心過馬路。" },
+            { en: "Wear a helmet when you ride a bike.", zh: "騎腳踏車時要戴安全帽。" },
+            { en: "Fasten your seatbelt.", zh: "繫好安全帶。" },
+            { en: "The ambulance helps sick people.", zh: "救護車幫助生病的人。" },
+            { en: "Where is the bathroom?", zh: "洗手間在哪裡？" },
+            { en: "This is a big house.", zh: "這是一間大房子。" },
+            { en: "We are going to the park.", zh: "我們正要去公園。" },
+            { en: "The library is quiet.", zh: "圖書館很安靜。" },
+            { en: "I buy food at the supermarket.", zh: "我在超市買食物。" },
+            { en: "The hospital is near here.", zh: "醫院在附近。" },
+            { en: "We watch movies at the theater.", zh: "我們在電影院看電影。" },
+            { en: "I like to go to the beach.", zh: "我喜歡去海邊。" },
+            { en: "The department store is big.", zh: "百貨公司很大。" },
+            { en: "Let's go to the night market.", zh: "我們去夜市吧。" },
+            { en: "The post office is on the corner.", zh: "郵局在轉角。" },
+            { en: "The police station is safe.", zh: "警察局很安全。" },
+            { en: "I swim in the swimming pool.", zh: "我在游泳池游泳。" },
+            { en: "We eat at a restaurant.", zh: "我們在餐廳吃飯。" },
+            { en: "The bank has money.", zh: "銀行有錢。" },
+            { en: "The bakery smells good.", zh: "麵包店聞起來很香。" },
+            { en: "Convenience stores are everywhere in Taiwan.", zh: "便利商店在台灣到處都是。" },
+            { en: "My bedroom is small but cozy.", zh: "我的臥室很小但很舒適。" },
+            { en: "The living room has a TV.", zh: "客廳有一台電視。" },
+            { en: "The kitchen is clean.", zh: "廚房很乾淨。" },
+            { en: "There is a garden behind my house.", zh: "我家後面有一個花園。" },
+            { en: "The bookstore sells many books.", zh: "書店賣很多書。" },
+            { en: "We play games at the playground.", zh: "我們在遊樂場玩遊戲。" },
+            { en: "The museum is interesting.", zh: "博物館很有趣。" },
+            { en: "Taipei 101 is very tall.", zh: "台北 101 非常高。" },
+            { en: "Happy New Year!", zh: "新年快樂！" },
+            { en: "We get red envelopes on Chinese New Year.", zh: "我們在農曆新年拿紅包。" },
+            { en: "I like to eat mooncakes.", zh: "我喜歡吃月餅。" },
+            { en: "The moon is round on Moon Festival.", zh: "中秋節的月亮是圓的。" },
+            { en: "We have a barbecue on Moon Festival.", zh: "我們在中秋節烤肉。" },
+            { en: "Dragon Boat Festival is in summer.", zh: "端午節在夏天。" },
+            { en: "We eat rice dumplings.", zh: "我們吃粽子。" },
+            { en: "Merry Christmas!", zh: "聖誕快樂！" },
+            { en: "Santa Claus is coming.", zh: "聖誕老公公來了。" },
+            { en: "We decorate the Christmas tree.", zh: "我們裝飾聖誕樹。" },
+            { en: "Happy Halloween!", zh: "萬聖節快樂！" },
+            { en: "Trick or treat!", zh: "不給糖就搗蛋！" },
+            { en: "I want to be a ghost.", zh: "我想要扮成鬼。" },
+            { en: "Mother's Day is in May.", zh: "母親節在五月。" },
+            { en: "I love you, Mom.", zh: "我愛妳，媽媽。" },
+            { en: "Father's Day is in August.", zh: "父親節在八月。" },
+            { en: "Teacher's Day is in September.", zh: "教師節在九月。" },
+            { en: "Happy Birthday to you!", zh: "祝你生日快樂！" },
+            { en: "Make a wish.", zh: "許個願望。" },
+            { en: "Lantern Festival is beautiful.", zh: "元宵節很美麗。" },
+            { en: "We carry lanterns.", zh: "我們提燈籠。" },
+            { en: "Easter eggs are colorful.", zh: "復活節彩蛋五顏六色。" },
+            { en: "Thanksgiving is a time to say thank you.", zh: "感恩節是說謝謝的時刻。" },
+            { en: "Fireworks are beautiful on New Year's Eve.", zh: "除夕夜的煙火很美。" },
+            { en: "Every holiday is fun.", zh: "每個節日都很有趣。" },
+            { en: "The sun is hot today. Let's go swimming.", zh: "今天太陽好大。我們去游泳吧。" },
+            { en: "It is cold in winter. Wear a coat.", zh: "冬天很冷。穿件外套。" },
+            { en: "It is sunny today.", zh: "今天是晴天。" },
+            { en: "It is cloudy.", zh: "多雲。" },
+            { en: "The wind is blowing.", zh: "風在吹。" },
+            { en: "It is snowy in the mountains.", zh: "山上有下雪。" },
+            { en: "Spring is warm.", zh: "春天很溫暖。" },
+            { en: "Summer is hot.", zh: "夏天很熱。" },
+            { en: "Autumn is cool.", zh: "秋天很涼爽。" },
+            { en: "Winter is cold.", zh: "冬天很冷。" },
+            { en: "Today is Monday.", zh: "今天是星期一。" },
+            { en: "Tomorrow is Tuesday.", zh: "明天是星期二。" },
+            { en: "The weekend is coming.", zh: "週末快到了。" },
+            { en: "Typhoons bring strong wind and rain.", zh: "颱風帶來強風和雨。" },
+            { en: "The weather is nice today.", zh: "今天天氣很好。" },
+            { en: "Look at the stars.", zh: "看那些星星。" },
+            { en: "Good morning.", zh: "早安。" },
+            { en: "Good afternoon.", zh: "午安。" },
+            { en: "Good evening.", zh: "晚安。" },
+            { en: "We are playing in the park.", zh: "我們正在公園玩。" },
+            { en: "She is reading a book. It is a good book.", zh: "她正在看書。這是一本好書。" },
+            { en: "He is playing soccer with his friends.", zh: "他正在和朋友踢足球。" },
+            { en: "I like to draw pictures.", zh: "我喜歡畫畫。" },
+            { en: "They are dancing to the music.", zh: "他們正隨著音樂跳舞。" },
+            { en: "I play the piano.", zh: "我彈鋼琴。" },
+            { en: "Do you like to swim?", zh: "你喜歡游泳嗎？" },
+            { en: "We like to sing songs.", zh: "我們喜歡唱歌。" },
+            { en: "He plays basketball every day.", zh: "他每天打籃球。" },
+            { en: "I like playing video games.", zh: "我喜歡玩電動玩具。" },
+            { en: "She likes to cook.", zh: "她喜歡烹飪。" },
+            { en: "We go fishing on Sunday.", zh: "我們星期天去釣魚。" },
+            { en: "I fly a kite in the park.", zh: "我在公園放風箏。" },
+            { en: "They are running a race.", zh: "他們正在賽跑。" },
+            { en: "I like to watch movies.", zh: "我喜歡看電影。" },
+            { en: "He collects stamps.", zh: "他集郵。" },
+            { en: "We play baseball.", zh: "我們打棒球。" },
+            { en: "Badminton is fun.", zh: "羽毛球很有趣。" },
+            { en: "I like to travel.", zh: "我喜歡旅遊。" },
+            { en: "Taking photos is my hobby.", zh: "拍照是我的愛好。" },
+            { en: "Do you like camping?", zh: "你喜歡露營嗎？" },
+            { en: "I listen to music.", zh: "我聽音樂。" },
+            { en: "She writes stories.", zh: "她寫故事。" },
+            { en: "We play hide and seek.", zh: "我們玩捉迷藏。" },
+            { en: "Jump rope is good exercise.", zh: "跳繩是很好的運動。" },
+            { en: "How are you today? I am fine, thank you.", zh: "你今天好嗎？我很好，謝謝。" },
+            { en: "I am hungry. I want to eat something.", zh: "我餓了。我想要吃點東西。" },
+            { en: "She is sad because she lost her toy.", zh: "她很難過，因為她弄丟了她的玩具。" },
+            { en: "We are happy to see you.", zh: "我們很高興見到你。" },
+            { en: "He is tired. He wants to sleep.", zh: "他累了。他想要睡覺。" },
+            { en: "I am thirsty. I need water.", zh: "我渴了。我需要水。" },
+            { en: "Are you angry?", zh: "你生氣了嗎？" },
+            { en: "I am excited about the trip.", zh: "我對這次旅行感到興奮。" },
+            { en: "He is bored.", zh: "他很無聊。" },
+            { en: "She is shy.", zh: "她很害羞。" },
+            { en: "Don't be afraid.", zh: "不要害怕。" },
+            { en: "I am surprised.", zh: "我很驚訝。" },
+            { en: "He is proud of you.", zh: "他為你感到驕傲。" },
+            { en: "I feel sick.", zh: "我覺得不舒服。" },
+            { en: "She is nervous.", zh: "她很緊張。" },
+            { en: "You look happy.", zh: "你看起來很開心。" },
+            { en: "I am full.", zh: "我飽了。" },
+            { en: "He is lonely.", zh: "他很寂寞。" },
+            { en: "Be happy every day.", zh: "每天都要快樂。" },
+            { en: "I am sorry.", zh: "對不起。" },
+            { en: "Thank you very much.", zh: "非常謝謝你。" },
+            { en: "You are welcome.", zh: "不客氣。" },
+            { en: "Excuse me.", zh: "不好意思。" },
+            { en: "Great job!", zh: "做得好！" },
+            { en: "Good luck.", zh: "祝你好運。" },
+            { en: "I wash my face and brush my teeth every day.", zh: "我每天洗臉和刷牙。" },
+            { en: "We will go to the park tomorrow.", zh: "我們明天要去公園。" },
+            { en: "I am doing my homework now.", zh: "我現在正在做功課。" },
+            { en: "We will have a picnic on Sunday.", zh: "我們星期天要去野餐。" },
+            { en: "Dad is watching TV in the living room.", zh: "爸爸正在客廳看電視。" },
+            { en: "I clean my room on weekends.", zh: "我在週末打掃我的房間。" },
+            { en: "I take a shower in the evening.", zh: "我在晚上洗澡。" },
+            { en: "I put on my shoes.", zh: "我穿上我的鞋子。" },
+            { en: "She combs her hair.", zh: "她梳她的頭髮。" },
+            { en: "We have breakfast at seven.", zh: "我們七點吃早餐。" },
+            { en: "I pack my school bag.", zh: "我整理我的書包。" },
+            { en: "He goes to bed early.", zh: "他很早睡覺。" },
+            { en: "I help my mom wash dishes.", zh: "我幫媽媽洗碗。" },
+            { en: "We take a nap in the afternoon.", zh: "我們下午睡午覺。" },
+            { en: "I feed my dog.", zh: "我餵我的狗。" },
+            { en: "She waters the flowers.", zh: "她澆花。" },
+            { en: "I tie my shoelaces.", zh: "我綁鞋帶。" },
+            { en: "We say goodbye to teacher.", zh: "我們跟老師說再見。" },
+            { en: "I change my clothes.", zh: "我換衣服。" },
+            { en: "He plays with toys.", zh: "他玩玩具。" },
+            { en: "I read a storybook before bed.", zh: "我睡前讀故事書。" },
+            { en: "We clean the classroom.", zh: "我們打掃教室。" },
+            { en: "I call my grandma.", zh: "我打電話給奶奶。" },
+            { en: "She practices piano.", zh: "她練習鋼琴。" },
+            { en: "I turn off the light.", zh: "我關燈。" }
+        ];
+
+        // --- Common Pronunciation Mistakes Map ---
+        const pronunciationTraps = {
+            'th': {
+                triggers: ['z', 's', 'd', 't', 'f', 'v', 'l', 'zhe', 'ze', 'za', 'da', 'de', 'zer', 'se', 'sank', 'tank', 'lis', 'list', 'less', 'lease', 'lat', 'let', 'lose', 'sink', 'sing'],
+                tip: "咬住舌尖吹氣 (th)"
+            },
+            'v': {
+                triggers: ['b'],
+                tip: "上排牙齒咬下嘴唇 (v)"
+            },
+            'r': {
+                triggers: ['l', 'w'],
+                tip: "舌頭捲起來 (r)"
+            },
+            'l': {
+                triggers: ['r', 'n', 'row'],
+                tip: "舌尖頂住上排牙齒 (l)"
+            },
+            // Specific word traps
+            'breakfast': {
+                triggers: ['back', 'fast', 'black', 'break', 'buck', 'beck'],
+                tip: "注意 'br' 的發音，不要唸成 'b' 喔！"
+            },
+            'library': {
+                triggers: ['lie', 'berry', 'bury', 'light', 'line'],
+                tip: "注意 library (圖書館) 的發音"
+            },
+            'helmet': {
+                triggers: ['hell', 'met', 'mitt', 'mate', 'mit'],
+                tip: "注意 helmet (安全帽) 的發音"
+            },
+            'ride': {
+                triggers: ['rye', 'right', 'write'],
+                tip: "注意 ride (騎) 的尾音 d"
+            },
+            'very': {
+                triggers: ['vely', 'belly', 'berry', 'valley'],
+                tip: "v 的發音要咬下唇，r 要捲舌喔！"
+            },
+            'coat': {
+                triggers: ['code', 'coad', 'cold', 'cord'],
+                tip: "字尾的 t 要輕輕吐氣，不要發成 d 喔！"
+            }
+        };
+
+        // --- State Management ---
+        let currentQuestionIndex = 0;
+        let totalQuestions = 5;
+        let currentSentenceObj = {}; 
+        let usedIndices = [];
+        let questionHistory = [];
+        let isListening = false;
+        let hasRecorded = false; // New flag for recording enforcement
+
+        // --- DOM Elements ---
+        const sentenceDisplay = document.getElementById('sentence-display');
+        const transcriptDisplay = document.getElementById('transcript-display');
+        const transcriptText = document.getElementById('transcript-text');
+        const translationText = document.getElementById('translation-text');
+        const progressText = document.getElementById('progress-text');
+        const tipMsg = document.getElementById('tip-msg');
+        
+        const btnPrev = document.getElementById('btn-prev');
+        const btnTranslate = document.getElementById('btn-translate');
+        const btnListen = document.getElementById('btn-listen');
+        const btnSlow = document.getElementById('btn-slow');
+        const btnSpeak = document.getElementById('btn-speak');
+        const btnRetry = document.getElementById('btn-retry');
+        const btnNext = document.getElementById('btn-next');
+        const btnCustom = document.getElementById('btn-custom');
+        
+        const statusMsg = document.getElementById('status-msg');
+        const successScreen = document.getElementById('success-screen');
+        const btnHome = document.getElementById('btn-home');
+        const feedbackHint = document.getElementById('feedback-hint');
+
+        // Custom Modal Elements
+        const customModal = document.getElementById('custom-modal');
+        const btnCustomCancel = document.getElementById('btn-custom-cancel');
+        const btnCustomConfirm = document.getElementById('btn-custom-confirm');
+        const customInputEn = document.getElementById('custom-input-en');
+        const customInputZh = document.getElementById('custom-input-zh');
+        const btnAutoTranslate = document.getElementById('btn-auto-translate');
+
+        // --- Web Speech API ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const synth = window.speechSynthesis;
+        let recognition;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                isListening = true;
+                btnSpeak.innerHTML = '<i data-lucide="mic-2" class="w-6 h-6 animate-pulse"></i> 聽你說...';
+                btnSpeak.classList.add('listening-animation');
+                statusMsg.textContent = "請大聲唸出來...";
+                statusMsg.className = "text-center mt-6 h-6 text-purple-500 font-bold text-lg";
+                transcriptDisplay.classList.add('hidden'); 
+                tipMsg.classList.add('hidden');
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                btnSpeak.innerHTML = '<i data-lucide="mic" class="w-6 h-6"></i> 換我唸';
+                btnSpeak.classList.remove('listening-animation');
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                checkPronunciation(transcript);
+            };
+
+            recognition.onerror = (event) => {
+                statusMsg.textContent = "沒聽清楚，請再試一次！";
+                statusMsg.className = "text-center mt-6 h-6 text-red-400 font-bold text-lg";
+            };
+        } else {
+            btnSpeak.disabled = true;
+            btnSpeak.innerHTML = "不支援";
+            alert("您的瀏覽器不支援語音辨識。");
+        }
+
+        // --- Game Logic ---
+
+        function initGame() {
+            currentQuestionIndex = 0;
+            usedIndices = [];
+            questionHistory = [];
+            successScreen.classList.add('hidden');
+            loadNextQuestion();
+            updateProgress();
+        }
+
+        function getRandomIndex() {
+            if (usedIndices.length >= sentencePool.length) {
+                usedIndices = [];
+            }
+            let randomIndex;
+            let attempts = 0;
+            do {
+                randomIndex = Math.floor(Math.random() * sentencePool.length);
+                attempts++;
+            } while (usedIndices.includes(randomIndex) && attempts < 1000);
+            
+            usedIndices.push(randomIndex);
+            return randomIndex;
+        }
+
+        function loadNextQuestion() {
+            let sentenceIndex;
+
+            if (currentQuestionIndex < questionHistory.length) {
+                sentenceIndex = questionHistory[currentQuestionIndex];
+            } else {
+                sentenceIndex = getRandomIndex();
+                questionHistory.push(sentenceIndex);
+            }
+
+            currentSentenceObj = sentencePool[sentenceIndex];
+            resetQuestionUI();
+            
+            if (currentQuestionIndex > 0) {
+                btnPrev.classList.remove('hidden');
+            } else {
+                btnPrev.classList.add('hidden');
+            }
+            
+            lucide.createIcons();
+        }
+
+        function resetQuestionUI() {
+            hasRecorded = false; // Reset recording flag
+            
+            // Render sentence with highlights for hard sounds
+            const words = currentSentenceObj.en.split(' ');
+            let html = words.map(word => {
+                const lower = word.toLowerCase();
+                
+                // Highlight th, v, r logic
+                let classes = "word-item"; // Default
+                let tipHtml = "";
+
+                if (lower.includes('th')) {
+                    classes += " highlight-th";
+                    tipHtml = `<span class="pronunciation-tip">咬舌尖 (th)</span>`;
+                } else if (lower.includes('v')) {
+                    classes += " highlight-th";
+                    tipHtml = `<span class="pronunciation-tip">咬下唇 (v)</span>`;
+                } else if (lower.includes('r') && !lower.startsWith('w')) {
+                    classes += " highlight-th";
+                    tipHtml = `<span class="pronunciation-tip">捲舌 (r)</span>`;
+                }
+
+                return `<span class="${classes}" onclick="speakText('${word.replace(/[.,?!]/g, "")}')">${word}${tipHtml}</span>`;
+            }).join(' ');
+            
+            sentenceDisplay.innerHTML = html;
+
+            translationText.textContent = currentSentenceObj.zh;
+            translationText.classList.add('hidden');
+            transcriptDisplay.classList.add('hidden'); 
+            tipMsg.classList.add('hidden');
+            
+            // Make Next button visible but guarded by logic
+            btnNext.classList.remove('hidden');
+            btnRetry.classList.add('hidden');
+            btnSpeak.classList.remove('hidden');
+            feedbackHint.classList.remove('hidden'); 
+            statusMsg.textContent = "";
+            lucide.createIcons();
+        }
+
+        function updateProgress() {
+            progressText.textContent = `第 ${currentQuestionIndex + 1} / ${totalQuestions} 題`;
+        }
+
+        // --- Text-to-Speech (TTS) ---
+        function speakText(text, rate = 0.9) {
+            if (synth.speaking) {
+                synth.cancel();
+            }
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = rate; 
+            utterance.pitch = 1.1; 
+            synth.speak(utterance);
+        }
+
+        // --- Helper: Preprocess Transcript (Expand Numbers/Times) ---
+        function preprocessTranscript(text) {
+            let processed = text.toLowerCase();
+            
+            // Map for numbers conversion
+            const numMap = {
+                '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five',
+                '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten',
+                '11': 'eleven', '12': 'twelve', '13': 'thirteen', '14': 'fourteen', '15': 'fifteen',
+                '20': 'twenty', '30': 'thirty', '40': 'forty', '50': 'fifty'
+            };
+
+            // 1. Handle Time Format: 7:00 -> seven o'clock
+            processed = processed.replace(/\b(\d+):00\b/g, (match, p1) => {
+                return (numMap[p1] || p1) + " o'clock";
+            });
+
+            // 2. Handle Time Format: 6:30 -> six thirty
+            processed = processed.replace(/\b(\d+):(\d+)\b/g, (match, p1, p2) => {
+                const h = numMap[p1] || p1;
+                const m = numMap[p2] || p2; 
+                return `${h} ${m}`;
+            });
+
+            // 3. Handle standalone numbers: "I have 2 sisters" -> "two"
+            processed = processed.replace(/\b\d+\b/g, (match) => {
+                return numMap[match] || match;
+            });
+
+            return processed;
+        }
+
+        // --- Helper: Number & Word Normalizer (Simplified) ---
+        function normalizeWord(word) {
+            // Basic cleaning, numbers handled by preprocessTranscript now
+            return word.toLowerCase().replace(/[.,?!]/g, "");
+        }
+
+        // --- Check Pronunciation (Smart Logic) ---
+        function checkPronunciation(transcript) {
+            hasRecorded = true; // Mark as recorded!
+
+            // 1. Filter Profanity for display (masking)
+            const safeTranscriptDisplay = maskProfanity(transcript);
+            
+            transcriptText.textContent = safeTranscriptDisplay;
+            transcriptDisplay.classList.remove('hidden');
+            tipMsg.classList.add('hidden'); // Reset tips
+
+            const targetSentence = currentSentenceObj.en;
+            const targetWords = targetSentence.split(' '); 
+            
+            // 2. Preprocess Transcript to handle "7:00" -> "seven o'clock" logic for matching
+            const expandedTranscript = preprocessTranscript(transcript);
+            const cleanInput = expandedTranscript.toLowerCase().replace(/[.,?!]/g, "");
+            
+            const inputWords = cleanInput.split(/\s+/).filter(w => w.length > 0);
+
+            if (inputWords.length === 0) {
+                 statusMsg.textContent = "沒聽到聲音喔，請再試一次！";
+                 statusMsg.className = "text-center mt-6 h-6 text-red-400 font-bold text-lg";
+                 return;
+            }
+
+            // LCS Logic
+            const m = targetWords.length;
+            const n = inputWords.length;
+            const dp = Array(m + 1).fill(0).map(() => Array(n + 1).fill(0));
+
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    const tWord = normalizeWord(targetWords[i-1]);
+                    const iWord = normalizeWord(inputWords[j-1]);
+                    if (tWord === iWord) {
+                        dp[i][j] = dp[i-1][j-1] + 1;
+                    } else {
+                        dp[i][j] = Math.max(dp[i-1][j], dp[i][j-1]);
+                    }
+                }
+            }
+
+            // Backtrack
+            const matchedTargetIndices = new Set();
+            const matchedInputIndices = new Set();
+            
+            let i = m, j = n;
+            while (i > 0 && j > 0) {
+                const tWord = normalizeWord(targetWords[i-1]);
+                const iWord = normalizeWord(inputWords[j-1]);
+                
+                if (tWord === iWord) {
+                    matchedTargetIndices.add(i-1);
+                    matchedInputIndices.add(j-1);
+                    i--;
+                    j--;
+                } else if (dp[i-1][j] > dp[i][j-1]) {
+                    i--;
+                } else {
+                    j--;
+                }
+            }
+
+            // Find Extra Words & Missed Words
+            let extraWords = [];
+            for (let k = 0; k < inputWords.length; k++) {
+                if (!matchedInputIndices.has(k)) {
+                    extraWords.push(inputWords[k]);
+                }
+            }
+            
+            let missedWords = [];
+            targetWords.forEach((word, index) => {
+                if (!matchedTargetIndices.has(index)) {
+                    missedWords.push(normalizeWord(word));
+                }
+            });
+
+            // --- Smart Error Detection (Trap Check) ---
+            let specificTrapMsg = "";
+            
+            // Iterate through missed words to see if they were replaced by specific trap sounds
+            missedWords.forEach(missed => {
+                // Check if missed word has a trap pattern
+                for (const [key, data] of Object.entries(pronunciationTraps)) {
+                    if (missed.includes(key) || missed === key) {
+                        const foundTrigger = extraWords.find(extra => data.triggers.includes(extra));
+                        if (foundTrigger) {
+                            specificTrapMsg = `是不是把 "${missed}" 唸成 "${foundTrigger}" 了呢？${data.tip}！`;
+                        }
+                    }
+                }
+            });
+
+            // Build Result HTML
+            let htmlResult = "";
+            let missedCount = 0;
+
+            targetWords.forEach((word, index) => {
+                if (matchedTargetIndices.has(index)) {
+                     htmlResult += `<span class="word-item word-correct">${word}</span> `;
+                } else {
+                    missedCount++;
+                    const cleanTargetWord = word.toLowerCase().replace(/[.,?!]/g, "");
+                    htmlResult += `<span class="word-item word-incorrect" onclick="speakText('${cleanTargetWord}')" title="點我聽發音">${word}</span> `;
+                }
+            });
+
+            sentenceDisplay.innerHTML = htmlResult;
+            
+            // --- Feedback Logic ---
+            if (specificTrapMsg) {
+                // High priority trap detected!
+                tipMsg.textContent = specificTrapMsg;
+                tipMsg.classList.remove('hidden');
+                statusMsg.textContent = "發現發音小錯誤，請看上方提示！";
+                statusMsg.className = "text-center mt-6 h-6 text-orange-500 font-bold text-lg";
+                showNextButton();
+                
+            } else if (extraWords.length > 0) {
+                // Filter profanity from extra words display
+                const safeExtras = extraWords.map(w => {
+                    return maskProfanity(w); // Use the same masking function
+                });
+
+                const extrasDisplay = safeExtras.slice(0, 2).join(", "); 
+                const ellipses = safeExtras.length > 2 ? "..." : "";
+                
+                statusMsg.innerHTML = `句子沒有這個字喔 <span class="text-[#FF6B6B]">(${extrasDisplay}${ellipses})</span> 請再試一次`;
+                statusMsg.className = "text-center mt-6 h-6 text-orange-400 font-bold text-lg";
+                showNextButton();
+                
+            } else if (missedCount > 0) {
+                statusMsg.textContent = "有些字沒唸對，請點紅字聽發音，再試一次！";
+                statusMsg.className = "text-center mt-6 h-6 text-orange-400 font-bold text-lg";
+                showNextButton(); 
+            } else {
+                statusMsg.textContent = "太棒了！念得非常標準！";
+                statusMsg.className = "text-center mt-6 h-6 text-green-500 font-bold text-lg";
+                showNextButton();
+            }
+        }
+
+        function showNextButton() {
+            btnSpeak.classList.add('hidden');
+            // btnNext is already visible, but we ensure it stays visible
+            btnNext.classList.remove('hidden');
+            btnRetry.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        // --- Event Listeners ---
+        btnPrev.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                updateProgress();
+                loadNextQuestion();
+            }
+        });
+
+        btnTranslate.addEventListener('click', () => {
+            translationText.classList.toggle('hidden');
+        });
+
+        btnListen.addEventListener('click', () => {
+            speakText(currentSentenceObj.en, 0.9);
+        });
+
+        btnSlow.addEventListener('click', () => {
+            speakText(currentSentenceObj.en, 0.5);
+        });
+
+        btnSpeak.addEventListener('click', () => {
+            if (!recognition) return;
+            if (isListening) {
+                recognition.stop();
+            } else {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error("Recognition start error:", e);
+                }
+            }
+        });
+
+        btnRetry.addEventListener('click', () => {
+            resetQuestionUI();
+        });
+
+        btnNext.addEventListener('click', () => {
+            if (!hasRecorded) {
+                // Shake animation and alert
+                btnNext.classList.add('shake-animation');
+                statusMsg.textContent = "請先錄音練習喔！";
+                statusMsg.className = "text-center mt-6 h-6 text-red-500 font-bold text-lg";
+                
+                // Remove animation class after it plays so it can be played again
+                setTimeout(() => {
+                    btnNext.classList.remove('shake-animation');
+                }, 400);
+                
+                return; // Stop here!
+            }
+
+            currentQuestionIndex++;
+            if (currentQuestionIndex >= totalQuestions) {
+                successScreen.classList.remove('hidden');
+            } else {
+                updateProgress();
+                loadNextQuestion();
+            }
+        });
+
+        // Custom Input Event Listeners
+        btnCustom.addEventListener('click', () => {
+            customModal.classList.remove('hidden');
+            customInputEn.value = '';
+            customInputZh.value = '';
+            customInputZh.focus();
+        });
+
+        btnCustomCancel.addEventListener('click', () => {
+            customModal.classList.add('hidden');
+        });
+
+        // Auto Translate Logic
+        btnAutoTranslate.addEventListener('click', async () => {
+            const zhText = customInputZh.value.trim();
+            if(!zhText) {
+                alert("請先輸入中文句子喔！");
+                return;
+            }
+
+            // Check Chinese Profanity BEFORE request
+            if (containsProfanityZh(zhText)) {
+                alert("請輸入內容健康、適合小學生的句子喔！\n(系統偵測到不適合的字詞，請重打一次)");
+                customInputZh.value = ""; // Clear bad input
+                customInputZh.focus();
+                return;
+            }
+            
+            btnAutoTranslate.disabled = true;
+            btnAutoTranslate.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 mr-1 animate-spin"></i> 翻譯中...';
+            lucide.createIcons();
+
+            try {
+                const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(zhText)}&langpair=zh-TW|en`);
+                const data = await response.json();
+                
+                if(data && data.responseData && data.responseData.translatedText) {
+                    const translatedText = data.responseData.translatedText;
+                    
+                    // Check translated text for profanity too!
+                    if (containsProfanity(translatedText)) {
+                        alert("翻譯結果怪怪的，請輸入健康的內容喔！");
+                        customInputEn.value = "";
+                    } else {
+                        customInputEn.value = translatedText;
+                    }
+                } else {
+                    alert("翻譯連線失敗，請稍後再試或直接輸入英文。");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("翻譯功能暫時無法使用，請檢查網路。");
+            } finally {
+                btnAutoTranslate.disabled = false;
+                btnAutoTranslate.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4 mr-1"></i> 幫我翻';
+                lucide.createIcons();
+            }
+        });
+
+        btnCustomConfirm.addEventListener('click', () => {
+            const rawEn = customInputEn.value.trim();
+            const rawZh = customInputZh.value.trim();
+
+            if (!rawEn) {
+                alert("請輸入英文句子喔！");
+                return;
+            }
+
+            // Strict Profanity Check on Input
+            if (containsProfanity(rawEn)) {
+                alert("請給我OK、正確的句子。");
+                customInputEn.focus(); // Focus back to input
+                return;
+            }
+
+            // --- Grammar Fix Logic Only ---
+            const { text: cleanEn, modified } = fixGrammar(rawEn);
+            
+            if (modified) {
+                alert("貼心提醒：系統幫您修正了一些大小寫、標點符號，讓句子更標準喔！");
+            }
+
+            // Set current sentence to custom
+            currentSentenceObj = {
+                en: cleanEn,
+                zh: rawZh || "（自訂練習句子）"
+            };
+
+            // Update UI
+            resetQuestionUI();
+            customModal.classList.add('hidden');
+            
+            // Mark visually that this is custom
+            statusMsg.textContent = "現在是您的自訂練習時間！";
+            statusMsg.className = "text-center mt-6 h-6 text-pink-500 font-bold text-lg";
+        });
+
+        btnHome.addEventListener('click', () => {
+            initGame();
+        });
+
+        window.onload = () => {
+            lucide.createIcons();
+            initGame();
+        };
+
+        window.speechSynthesis.onvoiceschanged = () => {};
+
+    </script>
+</body>
+</html>
